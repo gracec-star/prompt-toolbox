@@ -1,0 +1,494 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>AI提示词工具箱</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Noto+Serif+SC:wght@700;900&family=Noto+Sans+SC:wght@400;500;700&display=swap" rel="stylesheet">
+<style>
+/* VOICE: 一位耐心的老师，一步一步带你写，用红笔批改；清楚、鼓励、不啰嗦
+   IDEA: 一本方格练习本——每次写提示词都是一页作业，老师带着填空，红笔打分
+   PICTURE: 「跟着写」的填空卡片：一步一个问题，旁边是好坏例子
+   COLOUR and TYPE: 白纸 + 墨水蓝 #1f3a93 + 红笔 #d23b2a；标题 Noto Serif SC，正文 Noto Sans SC
+   LAYOUT: 顶部标题与五个页签；单栏为主，每页顶部一个"怎么用"框 */
+:root{color-scheme:light dark;
+--bg:light-dark(#ffffff,#10141f);--paper:light-dark(#fbfcff,#161c2b);
+--grid:light-dark(#e6ebf7,#232b40);--ink:light-dark(#1a2140,#e7ebf7);
+--soft:light-dark(#5a6283,#a3abc8);--blue:light-dark(#1f3a93,#8ea8ff);
+--blue-bg:light-dark(#eaf0ff,#1d2747);--red:light-dark(#d23b2a,#ff7a68);
+--red-bg:light-dark(#fff0ee,#3a1e1d);--line:light-dark(#d5dbec,#2c3550)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.65 "Noto Sans SC","PingFang SC","Microsoft YaHei",sans-serif;overflow-x:clip}
+h1,h2,h3{font-family:"Noto Serif SC","Songti SC",serif;line-height:1.2;text-wrap:balance;margin:0}
+h1{font-size:clamp(26px,5vw,40px);font-weight:900;color:var(--blue)}
+h2{font-size:clamp(22px,3.4vw,30px);margin-bottom:8px}
+h3{font-size:19px;margin-bottom:4px}
+p{margin:.4em 0}
+.wrap{max-width:980px;margin:0 auto;padding:0 max(4vw,14px)}
+header{padding:16px 0 0;border-bottom:2px solid var(--blue);background:var(--bg);position:sticky;top:0;z-index:5}
+.sub{color:var(--soft);font-size:14px;margin:2px 0 10px}
+nav{display:flex;gap:2px;overflow-x:auto;scrollbar-width:none}
+nav a{flex:1 0 auto;text-align:center;padding:10px 12px;min-height:44px;text-decoration:none;color:var(--soft);font-weight:700;border-radius:10px 10px 0 0}
+nav a.on{background:var(--blue);color:var(--bg)}
+a{color:var(--blue)}
+:focus-visible{outline:3px solid var(--red);outline-offset:2px}
+main{padding:22px 0 80px}
+section[data-v]{display:none}section[data-v].on{display:block}
+.how{border:1.5px solid var(--blue);background:var(--blue-bg);border-radius:14px;padding:12px 16px;margin-bottom:18px}
+.how b{color:var(--blue)}
+.how ol{margin:6px 0 0;padding-inline-start:1.4em}.how li{margin:2px 0}
+.sheet{background:var(--paper);background-image:linear-gradient(var(--grid) 1px,transparent 1px),linear-gradient(90deg,var(--grid) 1px,transparent 1px);background-size:24px 24px;border:1px solid var(--line);border-radius:16px;padding:18px;box-shadow:0 10px 30px -18px rgba(31,58,147,.45)}
+textarea,input,select{width:100%;font:16px/1.6 inherit;font-family:inherit;color:var(--ink);background:var(--bg);border:1.5px solid var(--line);border-radius:10px;padding:10px 12px}
+textarea{min-height:110px;resize:vertical}
+label.f{display:block;font-weight:700;font-size:15px;margin:14px 0 6px}
+button{font:inherit;font-weight:700;min-height:44px;padding:8px 16px;border-radius:10px;border:1.5px solid var(--blue);background:var(--blue);color:var(--bg);cursor:pointer}
+button.ghost{background:transparent;color:var(--blue)}
+button.sm{min-height:38px;padding:4px 12px;font-size:14px}
+button.big{min-height:52px;font-size:17px;padding:10px 22px}
+.row{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-top:12px}
+.grow{flex:1}
+.note{font-size:14px;color:var(--soft)}
+.tag{display:inline-block;font-size:12px;font-weight:700;padding:1px 8px;border-radius:99px;background:var(--blue-bg);color:var(--blue);margin-inline-start:6px;white-space:nowrap;vertical-align:2px}
+.tag.r{background:var(--red-bg);color:var(--red)}
+/* 首页 */
+.hero{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;margin:14px 0 20px}
+.hero div{border:1.5px solid var(--line);border-radius:14px;padding:14px;background:var(--paper)}
+.hero .n{font:900 30px/1 "Noto Serif SC",serif;color:var(--red)}
+@media(max-width:600px){.hero{grid-template-columns:minmax(0,1fr)}.hero div{display:flex;gap:12px;align-items:center}}
+.today{border:2.5px solid var(--red);border-radius:16px;padding:16px 18px;background:var(--red-bg);margin-bottom:18px}
+.today .k{color:var(--red);font-weight:700;font-size:14px}
+.lvcard{border:1.5px solid var(--line);border-radius:14px;padding:16px;margin-bottom:18px}
+.meter{height:12px;background:var(--grid);border-radius:99px;overflow:hidden;margin:8px 0 4px}
+.meter i{display:block;height:100%;background:var(--blue);border-radius:99px}
+details{border:1.5px solid var(--line);border-radius:12px;padding:10px 14px;margin-top:10px}
+summary{cursor:pointer;font-weight:700;min-height:30px}
+table{width:100%;border-collapse:collapse;font-size:15px;margin-top:8px}
+th,td{text-align:left;padding:8px 6px;border-bottom:1px solid var(--line);vertical-align:top}
+th{font-size:13px;color:var(--soft)}td:first-child,th:first-child{white-space:nowrap}
+/* 写提示词 */
+.modes{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;margin-bottom:18px}
+@media(max-width:600px){.modes{grid-template-columns:minmax(0,1fr)}}
+.mode{display:block;text-align:left;background:var(--paper);color:var(--ink);border:2px solid var(--line);border-radius:14px;padding:14px 16px;height:auto}
+.mode b{display:block;font-size:18px;color:var(--blue)}.mode span{font-weight:400;font-size:14px;color:var(--soft)}
+.mode.on{border-color:var(--blue);box-shadow:0 0 0 3px var(--blue-bg)}
+.steps{display:flex;gap:4px;margin-bottom:12px}
+.steps i{flex:1;height:6px;border-radius:99px;background:var(--grid)}
+.steps i.d{background:var(--blue)}.steps i.c{background:var(--red)}
+.stepk{color:var(--red);font-weight:700;font-size:14px}
+.ex2{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin:12px 0}
+@media(max-width:600px){.ex2{grid-template-columns:minmax(0,1fr)}}
+.bad,.good{font-size:14px;padding:8px 12px;border-radius:10px}
+.bad{background:var(--red-bg)}.good{background:var(--blue-bg)}
+.bad b{color:var(--red)}.good b{color:var(--blue)}
+.ask{font-size:15px;margin:8px 0}
+.chips{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}
+.chips button{min-height:36px;font-size:14px;font-weight:500;background:var(--bg);color:var(--ink);border-color:var(--line);border-radius:99px;padding:4px 12px}
+.rulebar{border:1.5px solid var(--red);background:var(--red-bg);border-radius:12px;padding:10px 14px;margin-bottom:16px}
+.rulebar b{color:var(--red)}.rulebar ol{margin:4px 0;padding-inline-start:1.4em}
+.pqb{border:2px dashed var(--red);border-radius:12px;padding:10px 14px;margin-bottom:16px}
+.score{display:flex;align-items:center;gap:14px;margin:6px 0 10px}
+.stamp{flex:none;width:80px;height:80px;border:4px solid var(--red);border-radius:50%;color:var(--red);display:grid;place-items:center;font:900 28px/1 "Noto Serif SC",serif;transform:rotate(-8deg);text-align:center}
+.stamp small{display:block;font-size:12px}
+.item{display:flex;gap:10px;padding:10px 0;border-bottom:1px dashed var(--line)}
+.item:last-child{border:0}
+.item input{width:24px;height:24px;flex:none;margin-top:2px;accent-color:var(--blue)}
+.miss .note{color:var(--red)}
+.vers{margin-top:14px;border-top:1.5px dashed var(--line);padding-top:10px}
+.vrow{display:flex;flex-wrap:wrap;align-items:center;gap:8px;padding:4px 0}
+.sc{font:900 18px "Noto Serif SC",serif;color:var(--blue);white-space:nowrap}
+.up{color:var(--red);font-weight:700;font-size:14px}
+.skip{background:var(--red-bg);border-radius:10px;padding:8px 12px;margin:10px 0;font-size:14px}
+/* 其他页 */
+.cards{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,280px),1fr));gap:14px}
+.card{border:1.5px solid var(--line);border-radius:14px;padding:16px;background:var(--paper);display:flex;flex-direction:column}
+.card .row{margin-top:auto;padding-top:10px}
+.lv{font:900 14px "Noto Serif SC",serif;color:var(--red)}
+.stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:10px;margin-bottom:16px}
+.stat{border:1.5px solid var(--line);border-radius:12px;padding:12px 14px}
+.stat .n{font:900 clamp(24px,4vw,32px)/1.1 "Noto Serif SC",serif;color:var(--blue)}
+.stat .d{font-size:13px;color:var(--soft)}
+.bars{display:flex;align-items:flex-end;gap:6px;height:90px;border-bottom:1.5px solid var(--line);padding-top:6px}
+.bars span{flex:1;background:var(--blue);border-radius:4px 4px 0 0;min-height:4px}
+.bars span.lo{background:var(--red)}
+.stars{display:flex;gap:6px}
+.stars button{width:48px;padding:0;background:transparent;color:var(--blue)}
+.stars button.on{background:var(--blue);color:var(--bg)}
+.log{border-top:1px solid var(--line);padding:12px 0}
+.meta{font-size:13px;color:var(--soft)}
+.empty{color:var(--soft);padding:18px;text-align:center;border:1.5px dashed var(--line);border-radius:12px}
+pre{white-space:pre-wrap;background:var(--bg);border:1px solid var(--line);border-radius:10px;padding:10px;font:14px/1.6 inherit;margin:8px 0}
+.toast{position:fixed;left:50%;bottom:20px;transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:10px 18px;border-radius:99px;font-size:14px;opacity:0;transition:opacity .25s;pointer-events:none;z-index:9}
+.toast.on{opacity:1}
+@media(prefers-reduced-motion:reduce){.toast{transition:none}}
+</style>
+</head>
+<body>
+<header><div class="wrap">
+<h1>AI提示词工具箱</h1>
+<p class="sub">学会把话说清楚，让AI一次就做对</p>
+<nav id="nav">
+<a href="#home" data-t="home">首页</a>
+<a href="#write" data-t="write">写提示词</a>
+<a href="#practice" data-t="practice">练习</a>
+<a href="#log" data-t="log">记录</a>
+<a href="#rules" data-t="rules">规则本</a>
+</nav></div></header>
+
+<main class="wrap">
+
+<!-- 首页 -->
+<section data-v="home">
+<div class="today" id="today"></div>
+<h2>这个工具箱怎么用</h2>
+<p>你只需要记住三步，每次用AI都走一遍：</p>
+<div class="hero">
+<div><span class="n">①</span><span><b>写</b><br><span class="note">在「写提示词」里，跟着问题一步步写，或者写好了拿来体检</span></span></div>
+<div><span class="n">②</span><span><b>用</b><br><span class="note">把写好的提示词复制给AI（比如Claude），让它干活</span></span></div>
+<div><span class="n">③</span><span><b>记</b><br><span class="note">用完了在「记录」里打个分，复盘一句"下次怎么写更好"</span></span></div>
+</div>
+<div class="lvcard" id="lvBox"></div>
+<h2 style="margin-top:8px">常见问题</h2>
+<details><summary>提示词是什么？</summary><p>就是你发给AI的那段话。AI就像一个很能干、但第一天来上班的助手：它什么都愿意做，可它不知道你脑子里想要什么。提示词写得越清楚，它做得越接近你要的。</p></details>
+<details open><summary>好的提示词要写清哪几样？（五要素）</summary>
+<table><thead><tr><th>要素</th><th>回答这个问题</th><th>例子</th></tr></thead><tbody id="elTable"></tbody></table>
+<p class="note">另外还有两个加分项：<b>例子</b>（给AI看一个"像这样"的样本）和<b>协作</b>（让AI先问你问题，或者分步骤做）。</p></details>
+<details><summary>每个页面是干嘛的？</summary>
+<p><b>写提示词</b>：新手用「跟着写」，回答几个问题就能拼出一个完整的提示词；写熟了用「自己写，帮我体检」，检查还缺什么。</p>
+<p><b>练习</b>：12 道外贸和生活里常见的题，用来练手。</p>
+<p><b>记录</b>：每次真的用AI做完事，回来打个分。能看出你有没有进步。</p>
+<p><b>规则本</b>：你复盘总结出来的经验，还有常用的模板。</p></details>
+<details><summary>分数和等级怎么算？</summary><p>五要素每写清一项得 1 分，满分 5 分；例子和协作是加分项。等级一共 5 级，一次只练一件事。工具会根据你写过的提示词和记录自动判断，达到条件就升级。</p></details>
+<details><summary>换手机或换浏览器，进度怎么办？</summary>
+<p class="note">进度只保存在当前这个浏览器里。换设备前，点「生成进度码」，把那串字复制下来；到新设备打开工具箱，粘贴进框里，点「导入」。</p>
+<textarea id="code" style="min-height:90px" placeholder="进度码会出现在这里，也可以把别处的进度码粘贴进来"></textarea>
+<div class="row"><button id="exp" class="sm">生成并复制进度码</button><button id="imp" class="ghost sm">导入进度码</button></div></details>
+</section>
+
+<!-- 写提示词 -->
+<section data-v="write">
+<h2>写提示词</h2>
+<div class="how"><b>这一页怎么用</b><ol><li>先选一种方式：第一次用就选「跟着写」</li><li>写完点「保存这一版」，工具会记下分数</li><li>复制提示词给AI用；用完了点「去打分」</li></ol></div>
+<div class="modes">
+<button class="mode" data-m="guide"><b>跟着写 <span class="tag">推荐新手</span></b><span>一步一个问题，配好坏例子。你回答完，工具帮你拼成完整的提示词。</span></button>
+<button class="mode" data-m="free"><b>自己写，帮我体检</b><span>你已经有一段提示词了？贴进来，检查缺了什么，然后自己改。</span></button>
+</div>
+<div class="rulebar" id="ruleBar"></div>
+<div id="pqBanner"></div>
+<div id="guide" class="sheet"></div>
+<div id="free">
+<div class="sheet">
+<label class="f" for="task">这是什么任务（起个名字，方便以后找）</label>
+<input id="task" placeholder="例如：回复客户砍价">
+<label class="f" for="pr">我的提示词</label>
+<textarea id="pr" style="min-height:160px" placeholder="把提示词粘贴到这里……"></textarea>
+<div class="score"><div class="stamp" id="stamp">0<small>/5</small></div>
+<div><h3 id="verdict">先写点什么</h3><p class="note" id="vnote">下面每一项，你确认真的写清楚了，再打勾。</p></div></div>
+<div id="items"></div>
+<div class="row"><button id="saveVer">保存这一版</button><button id="toClaude" class="ghost">复制，让Claude体检</button><button id="toLog" class="ghost">用完了，去打分</button></div>
+<div id="verBox"></div>
+</div>
+</div>
+<div id="draftList" style="margin-top:24px"></div>
+</section>
+
+<!-- 练习 -->
+<section data-v="practice">
+<h2>练习题</h2>
+<div class="how"><b>这一页怎么用</b><ol><li>挑一道题，点「跟着写」或「自己写」</li><li>写完点「保存这一版」，再展开「参考要点」对照</li><li>分数到 4 分以上，这道题就自动算完成。每周做 3 道就够了</li></ol></div>
+<p class="note" id="pDone"></p>
+<div class="cards" id="pCards"></div>
+</section>
+
+<!-- 记录 -->
+<section data-v="log">
+<h2>使用记录</h2>
+<div class="how"><b>这一页怎么用</b><ol><li>每次真的用AI做完一件事（写邮件、查资料都算），回来记一笔，1 分钟就够</li><li>重点是打分和复盘那一句话</li><li>复盘会自动进规则本，下次写提示词时提醒你</li></ol></div>
+<div class="stats" id="stats"></div>
+<div class="sheet">
+<h3>记一笔</h3>
+<label class="f" for="lTask">这次让AI做了什么</label>
+<input id="lTask" placeholder="例如：写给沙特客户的开发信">
+<label class="f">AI给的第一版，你满意几分？</label>
+<div class="stars" id="lStars"></div>
+<p class="note">1 = 完全不能用，3 = 改改能用，5 = 直接就能用</p>
+<label class="f" for="lRounds">来回改了几次才满意？（一次就满意填 0）</label>
+<input id="lRounds" type="number" min="0" max="20" value="0" inputmode="numeric">
+<label class="f" for="lCause">不满意的地方，主要是因为？</label>
+<select id="lCause"><option value="me">我没说清楚</option><option value="ai">AI自己没做好</option><option value="both">两边都有</option><option value="none">很满意，没问题</option></select>
+<label class="f">这次的提示词写了哪些？（勾上写了的）</label>
+<div id="lUsed"></div>
+<label class="f" for="lLesson">复盘一句话：下次怎么写会更好？</label>
+<input id="lLesson" placeholder="例如：要写清楚是给谁看的">
+<div class="item" style="border:0"><input type="checkbox" id="lRule" checked><label for="lRule">把这句话放进规则本</label></div>
+<div class="row"><button id="lSave" class="big">保存记录</button></div>
+</div>
+<div class="sheet" style="margin-top:18px">
+<h3>最近 10 次第一版的分数</h3>
+<div class="bars" id="bars"></div>
+<p class="note">红色 = 低于 3 分。柱子越来越高，就说明你在进步。</p>
+</div>
+<div id="logList" style="margin-top:18px"></div>
+</section>
+
+<!-- 规则本 -->
+<section data-v="rules">
+<h2>我的规则本</h2>
+<div class="how"><b>这一页怎么用</b><ol><li>你在「记录」里写的复盘会自动出现在这里，也可以手动添加</li><li>最新的 3 条会显示在「写提示词」页面顶上，写之前提醒你</li><li>常做的事可以存成模板，下次把【】里的内容换掉就能直接用</li></ol></div>
+<div class="sheet">
+<div id="ruleList"></div>
+<div class="row"><input id="rNew" placeholder="新增一条规则" class="grow" style="flex:1 1 200px"><button id="rAdd" class="sm">添加</button></div>
+</div>
+<h2 style="margin-top:26px">我的模板</h2>
+<div class="cards" id="tplList"></div>
+<div class="sheet" style="margin-top:14px">
+<h3>新建模板</h3>
+<label class="f" for="tName">模板名称</label><input id="tName" placeholder="例如：回复客户询价">
+<label class="f" for="tBody">模板内容</label><textarea id="tBody" style="min-height:130px" placeholder="用【】标出每次要换掉的部分"></textarea>
+<div class="row"><button id="tAdd" class="sm">保存模板</button></div>
+</div>
+</section>
+</main>
+<div class="toast" id="toast"></div>
+
+<script>
+{
+const $=s=>document.querySelector(s);
+const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const KEY='prompt-toolbox-v1';
+const fresh=()=>({logs:[],rules:[],tpls:[],done:[],drafts:[],wiz:null});
+let S=load();
+function load(){try{const r=JSON.parse(localStorage.getItem(KEY));if(r&&r.logs)return Object.assign(fresh(),r)}catch(e){}return fresh()}
+function save(){try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}}
+function toast(t){const el=$('#toast');el.textContent=t;el.classList.add('on');clearTimeout(toast.t);toast.t=setTimeout(()=>el.classList.remove('on'),1800)}
+async function copy(t){try{await navigator.clipboard.writeText(t);toast('已复制，去粘贴给AI吧')}catch(e){toast('复制没成功，请长按文字手动复制')}}
+const avg=a=>a.length?a.reduce((x,y)=>x+y,0)/a.length:0;
+
+/* 五要素 + 加分项 */
+const EL=[
+{k:'goal',n:'目的',q:'做这个是为了什么？怎样就算成功？',re:/为了|目的|目标|想要|希望|用来|用于|成功|让他|让她|让对方/,
+why:'AI不知道你要的结果是什么，只能交出一份"标准答案"。说清目的，它才知道哪些该写、哪些该删。',ask:['拿到结果后，我要拿它干嘛？','对方怎么回应、结果长什么样，才算成功？'],
+bad:'帮我写一封开发信。',badw:'只说了做什么，没说要达到什么效果',good:'目的：让对方愿意回复，问价格或者要样品就算成功。',ph:'例如：让对方愿意回复我'},
+{k:'who',n:'对象',q:'这东西是给谁看、给谁用的？',re:/给.{0,8}看|发给|读者|客户|对象|老板|采购|受众|买家|用户|面向/,
+why:'同一件事，写给客户和写给自己完全不一样。不说对象，语气和深浅就会跑偏。',ask:['这东西最后给谁看、给谁用？','他是什么水平，最在意什么？'],
+bad:'发给客户。',badw:'哪种客户？哪个国家？在乎什么？',good:'给谁：沙特一家户外用品批发商的采购，他每天收很多开发信。',ph:'例如：沙特一家批发商的采购'},
+{k:'ctx',n:'背景',q:'有哪些只有你知道的情况？',re:/我是|背景|情况|目前|已经|之前|产品是|我的/,
+why:'AI不认识你，也不知道你的产品和处境。缺了背景，它只能编一些泛泛的内容，甚至把你当成大工厂。',ask:['产品具体是什么？我是什么情况（新手、预算、货源）？','我有什么限制，又有什么优势？'],
+bad:'（什么背景都没写）',badw:'AI会默认你是有经验的大公司',good:'背景：我是外贸新手，还没成交过客户；产品是旅行真空压缩袋，工厂在广东。',ph:'例如：我是新手，产品是……，工厂在……'},
+{k:'fmt',n:'形式',q:'要多长？什么语气？做成什么样子？',re:/\d+\s*(字|词|个|条|段|页)|表格|列表|格式|长度|语气|英文|中文|要点|分点|大纲|篇幅/,
+why:'不说形式，结果可能太长、太短，或者不是你能直接用的样子，还得再改一轮。',ask:['要多长、什么语言、什么语气？','做成什么样子：邮件、表格、几条要点？'],
+bad:'写好一点。',badw:'"好一点"是什么样？AI猜不到',good:'形式：英文，不超过 120 词，语气专业但别太硬。',ph:'例如：英文，120词以内，语气友好'},
+{k:'std',n:'标准',q:'怎样才算好？最怕它写成什么样？',re:/不要|别|避免|必须|要求|标准|才算|重点|不能|最怕|一定要/,
+why:'这一项最容易漏，可它最能决定你满不满意。把"好"的样子说出来，AI才有对照。',ask:['我最看重哪 2 到 3 条？','我最怕它写成什么样？'],
+bad:'写得专业点。',badw:'太笼统，每个人理解的"专业"都不一样',good:'标准：最怕写得像群发广告；开头要提到对方店铺的特点。',ph:'例如：最怕写得像群发广告'},
+{k:'ex',n:'例子',plus:1,q:'有没有给一个"像这样"或"别像这样"的样本？',re:/例如|比如|例子|参考|像这样|示例|模仿|范文/,
+why:'加分项。一个例子往往比十句形容词都准。',ask:['有没有一个我喜欢（或者讨厌）的样子，可以直接贴给它？'],
+bad:'写得有吸引力一点。',badw:'形容词AI只能猜',good:'参考：下面这封邮件的语气我很喜欢……（把邮件贴上）',ph:'没有就点「跳过」'},
+{k:'co',n:'协作',plus:1,q:'有没有让AI先问你、先列大纲，或者分步骤做？',re:/先问|问我|分步|一步一步|先列|大纲|先确认|有什么不清楚/,
+why:'加分项。任务大、想法还模糊的时候，让AI先问你问题，比自己硬想要轻松。',ask:['这件事我自己想清楚了吗？没想清楚就让AI先问我。'],
+bad:'（直接让AI一次写完）',badw:'想法模糊时，第一版很容易不对',good:'开始之前，先问我 3 个你最需要知道的问题。',ph:'点下面的按钮选一句，或者自己写',
+chips:['开始之前，先问我 3 个你最需要知道的问题。','先列一个大纲给我确认，再展开写。','分步骤做，每做完一步等我确认。']}];
+const nm=k=>(EL.find(e=>e.k===k)||{}).n||'';
+const LABEL={goal:'目的',who:'给谁',ctx:'背景',fmt:'形式',std:'好的标准',ex:'参考例子',co:''};
+
+/* 首页 */
+$('#elTable').innerHTML=EL.filter(e=>!e.plus).map(e=>`<tr><td><b>${e.n}</b></td><td>${e.q}</td><td class="note">${esc(e.good)}</td></tr>`).join('');
+
+/* 等级 */
+const LV=[
+{n:'L1 说清目的',f:'每次都写明"做这个干嘛"和"给谁看"',goal:'最近 5 个提示词都写了目的和对象',
+test:(L,P)=>P.slice(0,5).filter(x=>x.used.includes('goal')&&x.used.includes('who')).length/5},
+{n:'L2 补背景和标准',f:'写出只有你知道的情况，以及"怎样才算好"',goal:'最近 5 个提示词都写了背景和标准，且最近 5 次记录第一版平均 3 分以上',
+test:(L,P)=>{const r=L.slice(0,5);return Math.min(avg(r.map(x=>x.sat))/3,1)*.5*(r.length/5)+P.slice(0,5).filter(x=>x.used.includes('ctx')&&x.used.includes('std')).length/5*.5}},
+{n:'L3 给例子和格式',f:'附上"像这样"的例子，说清长度和形式',goal:'最近 5 个提示词里至少 3 个给了例子，且最近 5 次记录平均改 2 次以内',
+test:(L,P)=>{const r=L.slice(0,5);const a=avg(r.map(x=>x.rounds));return (r.length<5?r.length/10:(a<=2?.5:.5*2/a))+Math.min(P.slice(0,5).filter(x=>x.used.includes('ex')).length/3,1)*.5}},
+{n:'L4 学会协作',f:'让AI先问你、分步骤做；反馈时说清哪里不好、为什么',goal:'最近 5 个提示词里至少 3 个用了协作，且最近 5 次记录都在 3 次内改好',
+test:(L,P)=>{const r=L.slice(0,5);return (r.length<5?r.length/10:r.filter(x=>x.rounds<=3).length/5*.5)+Math.min(P.slice(0,5).filter(x=>x.used.includes('co')).length/3,1)*.5}},
+{n:'L5 做成模板',f:'把常做的事写成可以反复用的模板',goal:'规则本里存了 3 个自己的模板',test:()=>Math.min(S.tpls.length/3,1)}];
+function samples(){const a=S.logs.map(x=>({used:x.used,ts:x.ts||Date.parse(x.d)||0}));
+S.drafts.forEach(d=>{const v=d.vers[d.vers.length-1];if(v)a.push({used:v.used,ts:v.ts})});return a.sort((x,y)=>y.ts-x.ts)}
+function levelState(){const P=samples();const res=LV.map(l=>{const p=Math.max(0,Math.min(1,l.test(S.logs,P)));return p>=.999?1:p});let cur=res.findIndex(p=>p<1);if(cur<0)cur=LV.length;return{res,cur}}
+function renderHome(){const{res,cur}=levelState();
+const hasD=S.drafts.some(d=>d.vers.length);
+let t;
+if(!hasD)t=['今天做什么','先用「跟着写」，写出你的第一个提示词','回答 8 个问题，大约 10 分钟。每一步都有例子，照着写就行。','开始跟着写','guide'];
+else if(!S.logs.length)t=['今天做什么','你已经写过提示词了，接下来拿去真的用一次','把提示词复制给AI，用完回到「记录」打个分。工具要靠记录才能看出你有没有进步。','去记录','log'];
+else if(cur<LV.length)t=['今天做什么',`做一道练习题，专心练：${LV[cur].f}`,'每周 3 道就够了。真用AI做事的时候，别忘了回来记一笔。','去做练习','practice'];
+else t=['今天做什么','五个等级都通过了','继续用规则本和模板保持住，也可以把常做的事再存成新模板。','去规则本','rules'];
+$('#today').innerHTML=`<div class="k">${t[0]}</div><h2>${t[1]}</h2><p>${t[2]}</p><div class="row"><button class="big" data-go="${t[4]}">${t[3]} →</button></div>`;
+const p=cur<LV.length?res[cur]:1;
+$('#lvBox').innerHTML=`<div class="k note">我现在的等级</div><h3>${cur<LV.length?LV[cur].n:'全部通过'}</h3><p>${cur<LV.length?'现在专心练：'+LV[cur].f:'你已经能稳定写出好提示词了。'}</p><div class="meter"><i style="width:${Math.round(p*100)}%"></i></div><p class="note">${cur<LV.length?'升级条件：'+LV[cur].goal+'（已完成 '+Math.round(p*100)+'%）':''}</p>
+<details><summary>看全部 5 个等级</summary>${LV.map((l,i)=>`<p><b>${l.n}</b> ${i<cur?'<span class="tag">已通过</span>':i===cur?'<span class="tag r">正在练</span>':''}<br><span class="note">练什么：${l.f}。升级条件：${l.goal}。</span></p>`).join('')}</details>`}
+$('#today').addEventListener('click',e=>{const g=e.target.closest('[data-go]');if(!g)return;const v=g.dataset.go;
+if(v==='guide'){mode='guide';location.hash='write';renderWrite()}else location.hash=v});
+
+/* 写提示词：模式 */
+let mode='guide';
+document.querySelectorAll('.mode').forEach(b=>b.onclick=()=>{mode=b.dataset.m;renderWrite()});
+function renderWrite(){document.querySelectorAll('.mode').forEach(b=>b.classList.toggle('on',b.dataset.m===mode));
+$('#guide').style.display=mode==='guide'?'block':'none';$('#free').style.display=mode==='free'?'block':'none';
+renderRuleBar();renderPQ();if(mode==='guide')renderWiz();else{renderCheck();renderVer()}}
+function renderRuleBar(){const R=S.rules.slice(0,3);
+$('#ruleBar').innerHTML=R.length?`<b>写之前先看：我总结的规则</b><ol>${R.map(r=>`<li>${esc(r)}</li>`).join('')}</ol><a href="#rules">看全部 ${S.rules.length} 条</a>`:'<b>规则本还是空的。</b>每次用完AI，在「记录」里复盘一句，它就会出现在这里提醒你。'}
+let pq=null;
+function renderPQ(){if(pq==null){$('#pqBanner').innerHTML='';return}const q=PQ[pq];
+$('#pqBanner').innerHTML=`<div class="pqb"><b>练习题：${esc(q[0])}</b><p>${esc(q[1])}</p><details style="border:0;padding:0;margin:0"><summary>写完再看：参考要点</summary><ul>${q[2].map(x=>`<li>${esc(x)}</li>`).join('')}</ul></details><div class="row"><button class="sm ghost" id="pqOff">不做这道题了</button></div></div>`;
+$('#pqOff').onclick=()=>{pq=null;renderWrite()}}
+
+/* 跟着写（向导） */
+const STEPS=[{k:'task',n:'任务',q:'你要让AI做什么？',why:'先用一句话说出这件事。具体一点：说"写一封英文开发信"，比"帮我写点东西"好。',ask:['我要AI帮我做的，具体是一件什么事？'],bad:'帮我弄一下外贸的事。',badw:'太大太模糊',good:'帮我写一封英文开发信。',ph:'例如：帮我写一封英文开发信',chips:['帮我写一封英文开发信','帮我回复客户的砍价邮件','帮我调研一个产品在某个国家的市场','帮我写一篇公众号文章','帮我做一个学习计划']},...EL];
+function W(){if(!S.wiz)S.wiz={step:0,a:{}};return S.wiz}
+function renderWiz(){const w=W(),i=w.step,N=STEPS.length;
+const bar=`<div class="steps">${STEPS.map((s,j)=>`<i class="${j<i?'d':j===i?'c':''}"></i>`).join('')}<i class="${i===N?'c':''}"></i></div>`;
+if(i>=N){renderWizEnd(bar);return}
+const s=STEPS[i];
+$('#guide').innerHTML=`${bar}<div class="stepk">第 ${i+1} 步 / 共 ${N} 步${s.plus?' · 加分项，可以跳过':''}</div>
+<h2>${s.n}：${s.q}</h2><p>${s.why}</p>
+<div class="ask"><b>→ 问自己：</b>${s.ask.join(' ')}</div>
+<div class="ex2"><div class="bad"><b>✗ 不好：</b>${esc(s.bad)}<br><span class="note">${esc(s.badw)}</span></div><div class="good"><b>✓ 好：</b>${esc(s.good)}</div></div>
+<label class="f" for="wIn">你的回答</label>
+<textarea id="wIn" placeholder="${esc(s.ph)}">${esc(w.a[s.k]||'')}</textarea>
+${s.chips?`<div class="chips">${s.chips.map(c=>`<button type="button" data-chip="${esc(c)}">${esc(c)}</button>`).join('')}</div>`:''}
+<div class="row">${i>0?'<button class="ghost" id="wPrev">← 上一步</button>':''}<span class="grow"></span>${s.k!=='task'?'<button class="ghost" id="wSkip">跳过</button>':''}<button id="wNext">${i===N-1?'完成，拼成提示词':'下一步 →'}</button></div>`;
+$('#wIn').oninput=e=>{w.a[s.k]=e.target.value;save()};
+$('#guide').querySelectorAll('[data-chip]').forEach(b=>b.onclick=()=>{$('#wIn').value=b.dataset.chip;w.a[s.k]=b.dataset.chip;save()});
+if($('#wPrev'))$('#wPrev').onclick=()=>{w.step--;save();renderWiz()};
+if($('#wSkip'))$('#wSkip').onclick=()=>{w.a[s.k]='';w.step++;save();renderWiz()};
+$('#wNext').onclick=()=>{if(s.k==='task'&&!(w.a.task||'').trim()){toast('先写一句你要AI做什么');return}
+if(!s.plus&&s.k!=='task'&&!(w.a[s.k]||'').trim()){toast('这一项没写。真的不知道就点「跳过」');return}w.step++;save();renderWiz()};
+window.scrollTo(0,0)}
+function wizText(a){const L=[(a.task||'').trim().replace(/[。.]$/,'')+'。'];
+['goal','who','ctx','fmt','std','ex'].forEach(k=>{const v=(a[k]||'').trim();if(v)L.push(`${LABEL[k]}：${v.replace(/^(目的|给谁|对象|背景|形式|标准|好的标准|参考例子|参考)[:：]\s*/,'')}`)});
+const c=(a.co||'').trim();if(c)L.push(c);return L.join('\n')}
+function renderWizEnd(bar){const w=W(),a=w.a;
+const used=EL.filter(e=>(a[e.k]||'').trim()).map(e=>e.k);
+const core=used.filter(k=>!EL.find(e=>e.k===k).plus).length,plus=used.length-core;
+const missed=EL.filter(e=>!e.plus&&!used.includes(e.k));
+if(w.out==null)w.out=wizText(a);
+$('#guide').innerHTML=`${bar}<div class="stepk">完成</div>
+<div class="score"><div class="stamp">${core}<small>/5${plus?' +'+plus:''}</small></div><div><h2>你的提示词拼好了</h2><p class="note">${core===5?'五要素都写到了。':'还缺：'+missed.map(e=>e.n).join('、')}</p></div></div>
+${missed.length?`<div class="skip">${missed.map(e=>`<b>缺${e.n}：</b>${e.why}`).join('<br>')}</div>`:''}
+<label class="f" for="wOut">最终的提示词（可以直接在这里改）</label>
+<textarea id="wOut" style="min-height:220px">${esc(w.out)}</textarea>
+<div class="row"><button class="big" id="wCopy">复制，拿去给AI用</button><button id="wSave">保存这一版</button></div>
+<div class="row"><button class="ghost sm" id="wBack">← 回去改某一步</button><button class="ghost sm" id="wAsk">复制，让Claude体检</button><button class="ghost sm" id="wLog">用完了，去打分</button><button class="ghost sm" id="wNew">重新开始写一个</button></div>
+<div id="wVer"></div>`;
+$('#wOut').oninput=e=>{w.out=e.target.value;save()};
+const name=()=>pq!=null?'练习：'+PQ[pq][0]:(a.task||'未命名任务').trim();
+$('#wCopy').onclick=()=>copy($('#wOut').value);
+$('#wSave').onclick=()=>{saveVersion(name(),$('#wOut').value.trim(),used,core,plus);renderWiz()};
+$('#wBack').onclick=()=>{w.step=1;w.out=null;save();renderWiz()};
+$('#wAsk').onclick=()=>copy(CHECKMSG+$('#wOut').value);
+$('#wLog').onclick=()=>{$('#lTask').value=name();usedSel=new Set(used);renderUsed();location.hash='log'};
+$('#wNew').onclick=()=>{S.wiz={step:0,a:{}};pq=null;save();renderWrite()};
+$('#wVer').innerHTML=verHTML(name());window.scrollTo(0,0)}
+const CHECKMSG='请帮我体检下面这个提示词：按目的、对象、背景、形式、标准五项，指出缺了什么，以及缺了为什么会让结果跑偏。不要直接帮我改好，我想自己改。\n\n——\n';
+
+/* 版本 */
+function draftOf(t){return S.drafts.find(d=>d.task===t)}
+function saveVersion(task,text,used,core,plus){if(!text){toast('先写提示词');return false}
+let d=draftOf(task);if(!d){d={task,vers:[]};S.drafts.unshift(d)}else S.drafts=[d,...S.drafts.filter(x=>x!==d)];
+const last=d.vers[d.vers.length-1];if(last&&last.text===text&&last.used.join()===used.join()){toast('和上一版一样，改一改再保存');return false}
+d.vers.push({ts:Date.now(),text,core,plus,used});
+const pi=PQ.findIndex(q=>'练习：'+q[0]===task);if(pi>=0&&core>=4&&!S.done.includes(pi))S.done.push(pi);
+save();renderAll();toast(`已保存第 ${d.vers.length} 版，${core}/5 分`);return true}
+function verHTML(task){const d=draftOf(task);if(!d||!d.vers.length)return'';
+return '<div class="vers"><b>这个任务保存过的版本</b>'+d.vers.map((v,i)=>{const p=d.vers[i-1];const add=p?v.used.filter(k=>!p.used.includes(k)).map(nm):[];
+return `<div class="vrow"><span>第 ${i+1} 版</span><span class="sc">${v.core}/5${v.plus?' +'+v.plus:''}</span>${add.length?`<span class="up">新补上：${add.join('、')}</span>`:''}</div>`}).join('')+'</div>'}
+
+/* 自己写，体检 */
+const SAMPLE='帮我写一封英文开发信，发给沙特一家户外用品批发商的采购。我是外贸新手，还没成交过客户，产品是旅行真空压缩袋，工厂在广东。目标只有一个：让他愿意回复，问价格或者要样品就算成功。不超过120词，语气专业但别太硬，最怕写得像群发广告。开始之前，先问我3个你最需要知道的问题。';
+let manual={};
+function scoreOf(){let core=0,plus=0;EL.forEach(e=>{if(manual[e.k]){e.plus?plus++:core++}});return{core,plus,used:EL.filter(e=>manual[e.k]).map(e=>e.k)}}
+function renderCheck(){const t=$('#pr').value.trim();const{core,plus}=scoreOf();
+$('#items').innerHTML=EL.map(e=>{const hit=t&&e.re.test(t),on=!!manual[e.k];
+const cls=on?'':hit?'':(e.plus?'':'miss');
+const tag=on?'<span class="tag">写了</span>':hit?'<span class="tag">好像提到了，确认一下</span>':(e.plus?'<span class="tag">加分项</span>':'<span class="tag r">可能缺</span>');
+const body=on?`<span class="note">${e.q}</span>`:`<span class="note">${hit?e.q+' 真的写清楚了就打勾。':e.why}</span><div class="ask"><b>→ 问自己：</b>${e.ask.join(' ')}</div>`;
+return `<div class="item ${cls}"><input type="checkbox" data-k="${e.k}" id="ck${e.k}" ${on?'checked':''}><label for="ck${e.k}"><b>${e.n}</b>${tag}<br>${body}</label></div>`}).join('');
+$('#stamp').innerHTML=`${core}<small>/5${plus?' +'+plus:''}</small>`;
+const v=!t?['先写点什么','把提示词贴进上面的框里。没有现成的？可以先点「跟着写」。']:!Object.values(manual).some(Boolean)?['一项一项确认','对照下面每一项：真的写清楚了才打勾。没写的，看红字和"问自己"，回去补上。']:core===5?['可以发了','五要素都写到了。'+(plus?'还用了加分技巧。':'下次试试加一个例子。')]:core>=3?['差一点',`还缺 ${5-core} 项。补上之后再保存一版，看看分数涨了没有。`]:['先别急着发',`缺了 ${5-core} 项，AI很可能要猜你的意思。`];
+$('#verdict').textContent=v[0];$('#vnote').textContent=v[1]}
+function renderVer(){$('#verBox').innerHTML=verHTML($('#task').value.trim())}
+$('#pr').addEventListener('input',renderCheck);$('#task').addEventListener('input',renderVer);
+$('#items').addEventListener('change',e=>{if(e.target.dataset.k){manual[e.target.dataset.k]=e.target.checked;renderCheck()}});
+$('#saveVer').onclick=()=>{const task=$('#task').value.trim()||(pq!=null?'练习：'+PQ[pq][0]:'未命名任务');$('#task').value=task;const s=scoreOf();saveVersion(task,$('#pr').value.trim(),s.used,s.core,s.plus);renderVer()};
+$('#toClaude').onclick=()=>{const t=$('#pr').value.trim();if(!t){toast('先贴入提示词');return}copy(CHECKMSG+t)};
+$('#toLog').onclick=()=>{const task=$('#task').value.trim();if(task)$('#lTask').value=task;usedSel=new Set(scoreOf().used);renderUsed();location.hash='log'};
+
+function renderDrafts(){const D=S.drafts.filter(d=>d.vers.length);
+$('#draftList').innerHTML=D.length?'<h3>我写过的提示词</h3><p class="note">点「拿出来改」会放进「自己写，帮我体检」里，改完再保存一版。</p>'+D.map((d,i)=>{const a=d.vers[0],b=d.vers[d.vers.length-1];
+return `<div class="log"><b>${esc(d.task)}</b><div class="vrow"><span class="sc">${a.core}/5</span>${d.vers.length>1?`<span>→</span><span class="sc">${b.core}/5</span>`:''}<span class="meta">共 ${d.vers.length} 版</span><span class="grow"></span><button class="sm" data-ed="${i}">拿出来改</button><button class="sm ghost" data-dd="${i}">删除</button></div></div>`}).join(''):''}
+$('#draftList').addEventListener('click',e=>{const D=S.drafts.filter(d=>d.vers.length);const g=e.target.dataset.ed,x=e.target.dataset.dd;
+if(g!=null){const d=D[+g],v=d.vers[d.vers.length-1];mode='free';pq=null;const pi=PQ.findIndex(q=>'练习：'+q[0]===d.task);if(pi>=0)pq=pi;
+$('#task').value=d.task;$('#pr').value=v.text;manual={};v.used.forEach(k=>manual[k]=true);renderWrite();window.scrollTo(0,0)}
+if(x!=null){if(e.target.dataset.sure){S.drafts=S.drafts.filter(d=>d!==D[+x]);save();renderAll()}else{e.target.dataset.sure=1;e.target.textContent='再点一次确认删除'}}});
+
+/* 练习 */
+const PQ=[
+['给新客户写开发信','你想给沙特一家户外用品批发商发第一封英文开发信。',['目的：让他回复（问价或要样品）','对象：批发商采购','背景：你是新手、产品是什么、工厂在哪','形式：英文、120 词以内','标准：别像群发广告']],
+['回复客户砍价','客户说你的报价比别家贵 15%，要你降价。',['目的：守住利润，或者换到别的条件','对象：这位客户是新客户还是老客户，在乎什么','背景：材料具体差在哪、你的成本底线、能让步的地方','形式：英文邮件，长度和语气','标准：不卑不亢，不能一口答应降价']],
+['调研一个市场','你想知道某个产品在阿联酋好不好卖。',['目的：要一个做不做的判断，而不是一堆资料','对象：你自己，用来做决定','背景：你的预算、你是业余做','形式：结论先行，再列理由和风险','标准：数据要写出处；协作：让AI先列大纲给你确认']],
+['写公众号开头','你要写一篇记录外贸起步的公众号文章，想要一个抓人的开头。',['目的：让人愿意读下去','对象：读者是谁（想做副业的上班族？）','背景：这篇文章讲的真实经历','形式：开头多长，要不要几个版本','例子：附一段你喜欢的开头']],
+['整理课程笔记','你有一份很长的课程笔记，想变成一页速查表。',['目的：以后遇到问题能快速查','对象：你自己','背景：笔记讲的是什么课、你最常用来干嘛','形式：一页，表格或分点','标准：保留能直接用的方法，删掉故事']],
+['和工厂谈起订量','工厂要求起订 1000 件，你只想先拿 200 件。',['目的：拿到小批量，或者找到折中办法','对象：工厂业务员在乎什么','背景：你的预算、你能给工厂的好处','形式：谈判话术，加几种备选方案','协作：让AI扮演工厂跟你对练']],
+['本地化产品说明','把中文产品说明改成给美国买家看的英文。',['目的：让买家看懂并愿意下单','对象：美国普通消费者','背景：产品是什么、卖点在哪','形式：长度和分段，单位用英制','标准：别直译，要像本地人写的；例子：附一个写得好的竞品描述']],
+['比较两家供应商','你拿到两家工厂的报价，不知道选哪家。',['目的：帮你做选择','对象：你自己','背景：两家的报价、交期、起订量、样品情况','形式：对比表，再加一句建议','标准：说清你最看重什么（价格还是稳定）']],
+['写 Instagram 文案','给你的产品写一条 Instagram 帖子文案。',['目的：引导别人私信询价','对象：目标买家是谁、在哪个国家','背景：产品和卖点','形式：字数、要不要表情符号和标签','标准：别像硬广告；例子：附一个你喜欢的账号风格']],
+['安排周末出游','带父母周末在广州玩一天。',['目的：轻松、不累，大家开心','对象：父母的年纪和体力','背景：从哪里出发、预算、交通方式','形式：按时间排的行程表','标准：步行不要太多，中午能休息']],
+['做学习计划','你想用 3 个月学会看海关数据。',['目的：学到什么程度才算学会','对象：你自己','背景：每周能用几小时、现在什么基础','形式：按周拆开的计划','标准：每周都有能交出来的小成果；协作：让AI先问你几个问题']],
+['让AI帮你做决定','要不要花 3000 元报一个外贸付费课？',['目的：做出决定，而不是听一堆道理','对象：你自己','背景：你的预算、你已经有的资料、课程内容','形式：利弊对比，加一个明确建议','标准：说清值不值、有没有更便宜的办法']]];
+function renderPractice(){$('#pDone').textContent=`已完成 ${S.done.length} / ${PQ.length} 道（保存的版本达到 4 分就算完成）`;
+$('#pCards').innerHTML=PQ.map((q,i)=>{const d=draftOf('练习：'+q[0]);
+return `<div class="card"><div class="lv">第 ${i+1} 题${S.done.includes(i)?' · 已完成 ✓':''}</div><h3>${q[0]}</h3><p>${q[1]}</p>${d&&d.vers.length?`<p class="note">写过 ${d.vers.length} 版，最新 ${d.vers[d.vers.length-1].core}/5 分</p>`:''}<div class="row"><button class="sm" data-pg="${i}">跟着写</button><button class="sm ghost" data-pf="${i}">自己写</button></div></div>`}).join('')}
+$('#pCards').addEventListener('click',e=>{const g=e.target.dataset.pg,f=e.target.dataset.pf;
+if(g!=null){pq=+g;mode='guide';S.wiz={step:0,a:{}};save();location.hash='write';renderWrite()}
+if(f!=null){pq=+f;mode='free';const t='练习：'+PQ[pq][0],d=draftOf(t),v=d&&d.vers[d.vers.length-1];$('#task').value=t;$('#pr').value=v?v.text:'';manual={};if(v)v.used.forEach(k=>manual[k]=true);location.hash='write';renderWrite()}});
+
+/* 记录 */
+let sat=0,usedSel=new Set();
+function renderStars(){$('#lStars').innerHTML=[1,2,3,4,5].map(n=>`<button type="button" data-s="${n}" class="${n<=sat?'on':''}" aria-label="${n}分">${n}</button>`).join('')}
+$('#lStars').addEventListener('click',e=>{if(e.target.dataset.s){sat=+e.target.dataset.s;renderStars()}});
+function renderUsed(){$('#lUsed').innerHTML=EL.map(e=>`<div class="item" style="padding:6px 0;border:0"><input type="checkbox" data-u="${e.k}" id="u${e.k}" ${usedSel.has(e.k)?'checked':''}><label for="u${e.k}">${e.n}${e.plus?'<span class="tag">加分</span>':''} <span class="note">${e.q}</span></label></div>`).join('')}
+$('#lUsed').addEventListener('change',e=>{const k=e.target.dataset.u;if(k){e.target.checked?usedSel.add(k):usedSel.delete(k)}});
+$('#lSave').onclick=()=>{const task=$('#lTask').value.trim();if(!task){toast('写一下这次让AI做了什么');return}if(!sat){toast('给第一版打个分');return}
+const lesson=$('#lLesson').value.trim();
+S.logs.unshift({ts:Date.now(),d:new Date().toISOString().slice(0,10),task,sat,rounds:Math.max(0,+$('#lRounds').value||0),cause:$('#lCause').value,used:[...usedSel],lesson});
+if(lesson&&$('#lRule').checked&&!S.rules.includes(lesson))S.rules.unshift(lesson);
+save();sat=0;usedSel=new Set();$('#lTask').value='';$('#lLesson').value='';$('#lRounds').value=0;renderStars();renderUsed();renderAll();toast('已保存'+(lesson?'，复盘已放进规则本':''))};
+const CAUSE={me:'我没说清楚',ai:'AI没做好',both:'两边都有',none:'很满意'};
+function renderLog(){const L=S.logs,r5=L.slice(0,5),p5=L.slice(5,10);
+const st=[['记了几次',L.length,'次','每次真用AI都记一笔'],['最近 5 次第一版',r5.length?avg(r5.map(x=>x.sat)).toFixed(1):'–','分',p5.length?`再之前 5 次是 ${avg(p5.map(x=>x.sat)).toFixed(1)} 分`:'越高越好，满分 5'],['最近 5 次改了',r5.length?avg(r5.map(x=>x.rounds)).toFixed(1):'–','次',p5.length?`再之前 5 次是 ${avg(p5.map(x=>x.rounds)).toFixed(1)} 次`:'越少越好']];
+$('#stats').innerHTML=st.map(s=>`<div class="stat"><div class="d">${s[0]}</div><div class="n">${s[1]}<small style="font-size:14px"> ${s[2]}</small></div><div class="d">${s[3]}</div></div>`).join('');
+const last=L.slice(0,10).reverse();
+$('#bars').innerHTML=last.length?last.map(x=>`<span class="${x.sat<3?'lo':''}" style="height:${x.sat*20}%" title="${esc(x.task)}：${x.sat}分"></span>`).join(''):'<p class="note" style="margin:auto">还没有记录</p>';
+$('#logList').innerHTML=L.length?'<h3>历史记录</h3>'+L.map((x,i)=>`<div class="log"><b>${esc(x.task)}</b> <span class="tag ${x.sat<3?'r':''}">${x.sat}分</span><span class="tag">改${x.rounds}次</span><div class="meta">${esc(x.d)} · ${CAUSE[x.cause]||''} · 写了：${x.used.map(nm).filter(Boolean).join('、')||'无'}</div>${x.lesson?`<div>复盘：${esc(x.lesson)}</div>`:''}<button class="sm ghost" data-del="${i}" style="margin-top:6px">删除</button></div>`).join(''):'<div class="empty">还没有记录。下次用AI做完一件事，回来记一笔。</div>'}
+$('#logList').addEventListener('click',e=>{const i=e.target.dataset.del;if(i!=null){if(e.target.dataset.sure){S.logs.splice(+i,1);save();renderAll()}else{e.target.dataset.sure=1;e.target.textContent='再点一次确认删除'}}});
+
+/* 规则本 */
+const DEMO={n:'示例：回复询价',b:'帮我回复一封英文询价邮件。\n目的：让客户【下单／要样品／约电话】。\n给谁：来自【国家】的【批发商／零售商】，他问的是【产品】。\n背景：我的报价是【价格和条件】；我的情况：【新手／起订量／交期】。\n形式：英文，不超过【字数】词，语气【专业友好】。\n好的标准：最怕【写得太长／像模板】。\n开始之前，先问我还缺什么信息。'};
+function renderRules(){
+$('#ruleList').innerHTML=S.rules.length?S.rules.map((r,i)=>`<div class="item"><div class="grow"><b>${i+1}. ${esc(r)}</b></div><button class="sm ghost" data-rd="${i}">删除</button></div>`).join(''):'<div class="empty">还没有规则。在「记录」里写复盘时勾上"放进规则本"，规则就会出现在这里。</div>';
+$('#tplList').innerHTML=[{...DEMO,demo:1},...S.tpls.map((t,i)=>({...t,i}))].map(t=>`<div class="card"><div class="lv">${t.demo?'示例模板（不算进等级）':'我的模板'}</div><h3>${esc(t.n)}</h3><pre>${esc(t.b)}</pre><div class="row"><button class="sm" data-tc="${t.demo?'d':t.i}">复制</button>${t.demo?'':`<button class="sm ghost" data-td="${t.i}">删除</button>`}</div></div>`).join('')}
+$('#ruleList').addEventListener('click',e=>{const i=e.target.dataset.rd;if(i!=null){S.rules.splice(+i,1);save();renderAll()}});
+$('#rAdd').onclick=()=>{const v=$('#rNew').value.trim();if(!v)return;S.rules.unshift(v);$('#rNew').value='';save();renderAll()};
+$('#tplList').addEventListener('click',e=>{const c=e.target.dataset.tc,d=e.target.dataset.td;if(c!=null)copy(c==='d'?DEMO.b:S.tpls[+c].b);if(d!=null){S.tpls.splice(+d,1);save();renderAll()}});
+$('#tAdd').onclick=()=>{const n=$('#tName').value.trim(),b=$('#tBody').value.trim();if(!n||!b){toast('名称和内容都要写');return}S.tpls.push({n,b});$('#tName').value='';$('#tBody').value='';save();renderAll();toast('模板已保存')};
+
+/* 进度码 */
+$('#exp').onclick=()=>{const c='PT1.'+btoa(unescape(encodeURIComponent(JSON.stringify(S))));$('#code').value=c;copy(c)};
+$('#imp').onclick=()=>{const v=$('#code').value.trim();try{if(!v.startsWith('PT1.'))throw 0;const d=JSON.parse(decodeURIComponent(escape(atob(v.slice(4)))));if(!Array.isArray(d.logs))throw 0;
+if(!$('#imp').dataset.sure){$('#imp').dataset.sure=1;$('#imp').textContent='会覆盖现在的进度，再点一次确认';return}
+S=Object.assign(fresh(),d);save();renderAll();renderWrite();delete $('#imp').dataset.sure;$('#imp').textContent='导入进度码';toast('导入成功')}catch(e){toast('进度码不对，请检查是否复制完整')}};
+
+function renderAll(){renderHome();renderPractice();renderLog();renderRules();renderDrafts();renderRuleBar()}
+function route(){const v=(location.hash||'#home').slice(1);const ok=['home','write','practice','log','rules'].includes(v)?v:'home';
+document.querySelectorAll('section[data-v]').forEach(s=>s.classList.toggle('on',s.dataset.v===ok));
+document.querySelectorAll('#nav a').forEach(a=>a.classList.toggle('on',a.dataset.t===ok));window.scrollTo(0,0)}
+window.addEventListener('hashchange',route);
+renderStars();renderUsed();renderAll();renderWrite();route();
+}
+</script>
+</body>
+</html>
