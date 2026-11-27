@@ -1,9 +1,9 @@
 # AI提示词工具箱 · 安卓版
 
-网页内容在 `www/index.html`。每次把新的代码推送到 main 分支，GitHub 都会自动打包一个新的安卓安装包（APK），发布在仓库右侧的 **Releases** 里。
+网页内容就是根目录的 `index.html`。每次把新的代码推送到 main 分支，GitHub 都会自动打包一个新的安卓安装包（APK），发布在仓库右侧的 **Releases** 里。
 
 ## 更新 App
-1. 把新的 `index.html` 上传到 `www/` 文件夹，替换旧文件
+1. 把新的 `index.html` 上传到仓库根目录，替换旧文件
 2. 等几分钟，到 **Actions** 页面看打包是否成功（绿色对勾）
 3. 到 **Releases** 下载最新的 `prompt-toolbox.apk`，在手机上安装
 
